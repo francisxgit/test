@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hero Animation Preview — Day/Night Cycle v6</title>
+<style>
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{ font-family:'Segoe UI', sans-serif; overflow:hidden; }
+
+  .hero-demo{
+    position:relative;
+    width:100%;
+    height:100vh;
+    overflow:hidden;
+    background:#050B16;
+  }
+
+  /* ---------- SKY LAYERS ---------- */
+  .sky-night{
+    position:absolute; inset:0; z-index:0;
+    background:linear-gradient(180deg, #050B16 0%, #0A1830 55%, #10213B 100%);
+  }
+  .stars{
+    position:absolute; inset:0; z-index:0.5;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent 100%),
+      radial-gradient(1.2px 1.2px at 24% 42%, #fff, transparent 100%),
+      radial-gradient(1.8px 1.8px at 38% 12%, #fff, transparent 100%),
+      radial-gradient(1.2px 1.2px at 52% 30%, #fff, transparent 100%),
+      radial-gradient(1.5px 1.5px at 67% 8%, #fff, transparent 100%),
+      radial-gradient(1.3px 1.3px at 78% 22%, #fff, transparent 100%),
+      radial-gradient(1.7px 1.7px at 88% 15%, #fff, transparent 100%),
+      radial-gradient(1.2px 1.2px at 8% 33%, #fff, transparent 100%),
+      radial-gradient(1.4px 1.4px at 46% 20%, #fff, transparent 100%),
+      radial-gradient(1.3px 1.3px at 58% 45%, #fff, transparent 100%),
+      radial-gradient(1.6px 1.6px at 92% 38%, #fff, transparent 100%),
+      radial-gradient(1.2px 1.2px at 30% 6%, #fff, transparent 100%),
+      radial-gradient(1.4px 1.4px at 15% 50%, #fff, transparent 100%),
+      radial-gradient(1.3px 1.3px at 72% 48%, #fff, transparent 100%),
+      radial-gradient(1.5px 1.5px at 96% 5%, #fff, transparent 100%);
+    background-repeat:no-repeat;
+    opacity:0.85;
+    animation:star-twinkle 5s ease-in-out infinite;
+  }
+  @keyframes star-twinkle{
+    0%,100%{ opacity:.6; }
+    50%{ opacity:1; }
+  }
+  .star-spark{
+    position:absolute; z-index:0.5;
+    width:2px; height:2px; border-radius:50%;
+    background:#fff;
+    animation:spark-twinkle 3.4s ease-in-out infinite;
+  }
+  @keyframes spark-twinkle{
+    0%,100%{ opacity:.15; transform:scale(1); }
+    50%{ opacity:1; transform:scale(1.8); }
+  }
+  .shooting-star{
+    position:absolute; z-index:0.6;
+    top:16%; left:-6%;
+    width:90px; height:1.5px;
+    background:linear-gradient(90deg, rgba(255,255,255,0.9), transparent);
+    opacity:0;
+    animation:shoot 24s linear infinite;
+  }
+  @keyframes shoot{
+    0%,64%{ opacity:0; transform:translate(0,0) rotate(18deg); }
+    65%{ opacity:1; transform:translate(0,0) rotate(18deg); }
+    72%{ opacity:0; transform:translate(340px,110px) rotate(18deg); }
+    100%{ opacity:0; transform:translate(0,0) rotate(18deg); }
+  }
+
+  .sky-day{
+    position:absolute; inset:0; z-index:1;
+    background:linear-gradient(180deg, #10213B 0%, #1B3757 42%, #6B5A3A 72%, #F5A623 100%);
+    background-size:100% 130%;
+    background-position:0% 0%;
+    animation:day-opacity 24s linear infinite, sky-breathe 24s ease-in-out infinite;
+  }
+  @keyframes day-opacity{
+    0%{ opacity:1; }
+    48%{ opacity:1; }
+    55%{ opacity:0; }
+    95%{ opacity:0; }
+    100%{ opacity:1; }
+  }
+  @keyframes sky-breathe{
+    0%{ background-position:0% 0%; }
+    25%{ background-position:0% 100%; }
+    50%{ background-position:0% 0%; }
+    100%{ background-position:0% 0%; }
+  }
+
+  /* ---------- CLOUDS (day only, drifting) ---------- */
+  .cloud{
+    position:absolute; z-index:1.5;
+    background:rgba(255,255,255,0.16);
+    border-radius:50%;
+    filter:blur(3px);
+    animation-timing-function:linear, linear;
+    animation-iteration-count:infinite, infinite;
+    animation-name:cloud-drift, day-opacity;
+  }
+  .cloud-1{ width:110px; height:30px; top:16%; animation-duration:42s, 24s; }
+  .cloud-2{ width:70px;  height:20px; top:26%; animation-duration:55s, 24s; animation-delay:-18s, 0s; }
+  .cloud-3{ width:90px;  height:24px; top:10%; animation-duration:48s, 24s; animation-delay:-30s, 0s; }
+  @keyframes cloud-drift{
+    from{ left:-18%; }
+    to{ left:115%; }
+  }
+
+  /* ---------- SUN (day only, 0%-50% of cycle) ---------- */
+  .sun{
+    position:absolute; z-index:2;
+    width:46px; height:46px;
+    offset-path: path('M -60 620 Q 590 -100 1240 620');
+    offset-rotate:0deg;
+    offset-distance:0%;
+    animation:sun-arc 24s linear infinite;
+  }
+  @keyframes sun-arc{
+    0%{ offset-distance:0%; opacity:0; }
+    4%{ opacity:1; }
+    46%{ opacity:1; }
+    50%{ offset-distance:100%; opacity:0; }
+    100%{ offset-distance:100%; opacity:0; }
+  }
+  .sun-rays{
+    position:absolute; inset:0;
+    border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, rgba(245,166,35,0.55) 0deg 3deg, transparent 3deg 30deg);
+    mix-blend-mode:screen;
+    animation:ray-spin 28s linear infinite;
+  }
+  @keyframes ray-spin{ to{ transform:rotate(360deg); } }
+  .sun-core{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:23px; height:23px; border-radius:50%;
+    background:
+      radial-gradient(circle at 30% 24%, rgba(255,255,255,0.95), transparent 38%),
+      radial-gradient(circle at 70% 74%, rgba(150,50,15,0.4), transparent 32%),
+      radial-gradient(circle at 40% 62%, rgba(150,50,15,0.28), transparent 26%),
+      radial-gradient(circle at 50% 50%, #FFEBC2 0%, #F5A623 55%, #E8622C 100%);
+    box-shadow:0 0 26px 10px rgba(245,166,35,0.5), 0 0 70px 28px rgba(245,166,35,0.2);
+  }
+
+  /* ---------- PULSE RINGS (tied to sun position, day only, frequent) ---------- */
+  .pulse-ring{
+    position:absolute; z-index:2;
+    width:20px; height:20px;
+    border-radius:50%;
+    border:2px solid rgba(245,166,35,0.55);
+    background:transparent;
+    offset-path: path('M -60 620 Q 590 -100 1240 620');
+    offset-rotate:0deg;
+    animation-duration:24s;
+    animation-timing-function:linear;
+    animation-iteration-count:infinite;
+    animation-name:pulse-grow;
+  }
+  .ring-1{ offset-distance:0%;    animation-delay:0s;  }
+  .ring-2{ offset-distance:16.7%; animation-delay:2s;  }
+  .ring-3{ offset-distance:33.3%; animation-delay:4s;  }
+  .ring-4{ offset-distance:50%;   animation-delay:6s;  }
+  .ring-5{ offset-distance:66.7%; animation-delay:8s;  }
+  .ring-6{ offset-distance:83.3%; animation-delay:10s; }
+
+  @keyframes pulse-grow{
+    0%{ width:20px; height:20px; border-width:2px; opacity:.55; }
+    18%{ width:145vmax; height:145vmax; border-width:0.5px; opacity:0; }
+    18.1%{ width:20px; height:20px; border-width:2px; opacity:0; }
+    100%{ width:20px; height:20px; border-width:2px; opacity:0; }
+  }
+
+  /* ---------- MOON (night only, straight vertical drop, detailed) ---------- */
+  .moon{
+    position:absolute; z-index:2;
+    left:60%;
+    width:30px; height:30px;
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 32% 34%, rgba(130,138,150,0.55) 0%, transparent 38%),
+      radial-gradient(circle at 66% 56%, rgba(130,138,150,0.45) 0%, transparent 34%),
+      radial-gradient(circle at 46% 70%, rgba(130,138,150,0.4) 0%, transparent 28%),
+      radial-gradient(circle at 74% 30%, rgba(130,138,150,0.3) 0%, transparent 22%),
+      radial-gradient(circle at 34% 30%, #F6F4EC, #DADFE6 55%, #A9B3BF 100%);
+    animation:moon-fall 24s linear infinite;
+  }
+  @keyframes moon-fall{
+    0%{ opacity:0; top:-8%; }
+    54%{ opacity:0; top:-8%; }
+    55%{ opacity:1; top:-8%; }
+    95%{ opacity:1; top:108%; }
+    96%{ opacity:0; top:108%; }
+    100%{ opacity:0; top:-8%; }
+  }
+
+  /* ---------- RISING EMBERS (energy motes, all the time) ---------- */
+  .ember{
+    position:absolute; z-index:1.8;
+    bottom:14%;
+    width:4px; height:4px; border-radius:50%;
+    background:radial-gradient(circle, #FFE1A8, #F5A623 60%, transparent 100%);
+    box-shadow:0 0 6px 2px rgba(245,166,35,0.45);
+    animation:ember-rise 7s ease-in infinite;
+    opacity:0;
+  }
+  @keyframes ember-rise{
+    0%{ transform:translateY(0) scale(.6); opacity:0; }
+    12%{ opacity:.85; }
+    88%{ opacity:.3; }
+    100%{ transform:translateY(-360px) scale(1); opacity:0; }
+  }
+
+  /* ---------- HORIZON + HOUSE ---------- */
+  .horizon{
+    position:absolute; left:0; right:0; bottom:0; z-index:2;
+    height:16%;
+    background:#0B1524;
+    clip-path:polygon(0 62%, 9% 56%, 19% 64%, 31% 52%, 43% 60%, 56% 48%, 69% 58%, 81% 46%, 93% 56%, 100% 50%, 100% 100%, 0 100%);
+  }
+  .house{
+    position:absolute; z-index:2.2;
+    bottom:8.5%; left:23%;
+    width:34px;
+  }
+  .house-roof{
+    width:0; height:0;
+    border-left:19px solid transparent;
+    border-right:19px solid transparent;
+    border-bottom:13px solid #0B1524;
+    margin-left:-2px;
+  }
+  .house-panel{
+    position:absolute; top:-8px; left:5px;
+    width:17px; height:5px;
+    background:#1B3757;
+    transform:skewX(-14deg);
+    opacity:.85;
+  }
+  .house-body{
+    width:34px; height:19px;
+    background:#0B1524;
+  }
+  .house-window{
+    position:absolute; bottom:5px; left:13px;
+    width:8px; height:8px;
+    background:#2A2013;
+  }
+  .house-window::after{
+    content:'';
+    position:absolute; inset:0;
+    background:#F5C97A;
+    box-shadow:0 0 8px 3px rgba(245,201,122,0.6);
+    opacity:0;
+    animation:window-glow 24s linear infinite;
+  }
+  @keyframes window-glow{
+    0%{ opacity:0; }
+    54%{ opacity:0; }
+    58%{ opacity:.95; }
+    70%{ opacity:.75; }
+    74%{ opacity:1; }
+    95%{ opacity:.9; }
+    96%{ opacity:0; }
+    100%{ opacity:0; }
+  }
+
+  /* ---------- SIGNATURE LOGO REVEAL ----------
+     Real font-outline pen-trace, precomputed offline from Dancing Script Bold
+     (opentype.js, build-time only — no font file is loaded at runtime).
+     Each letter is its own <path> (stroke-dasharray resets at every SVG
+     subpath, so one path per glyph is required for the dash trick to work),
+     each with its own dasharray/timing so the sweep moves at natural,
+     arc-length-proportional pen speed rather than linear-per-letter.
+     Sequence within the 48s cycle: draws in from 10s-14s, ink settles to a
+     solid fill and the sun rays pop in, holds until 17.6s, then *untraces*
+     from 17.6s-21.6s — the same dashoffset mechanism run past zero into
+     negative territory, which lifts the stroke starting at the "M" and
+     erasing forward in writing order (not reversing direction), with the
+     fill and ray-burst fading out in sync rather than as a separate opacity
+     fade. Redraws once every 2 background loops (48s), not every 24s.
+     The "o" of MimiSolar is skipped as a letterform — its slot is sized from
+     the font's real advance width for "o" and filled with an oversized gold
+     sun dot that pops in/out in sync with the trace/untrace sweep. */
+  .logo-draw{
+    position:absolute; z-index:6;
+    top:50%; left:50%; transform:translate(-50%,-50%);
+    width:clamp(172.5px, 27.45vw, 290.2px);
+    aspect-ratio:4.13469;
+    pointer-events:none;
+    opacity:0;
+    animation:ld-visibility 48s linear infinite;
+  }
+  @keyframes ld-visibility{
+    0%{       opacity:0; }
+    20.8333%{ opacity:0; }
+    20.9033%{ opacity:1; }
+    45%{ opacity:1; }
+    45.07%{ opacity:0; }
+    100%{     opacity:0; }
+  }
+  .ld-inner{
+    position:relative;
+    width:100%; height:100%;
+  }
+  .ld-svg{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    overflow:visible;
+    filter:drop-shadow(0 2px 10px rgba(0,0,0,0.35));
+  }
+  .ld-letters{
+    fill:#F7F4EC;
+    fill-opacity:0;
+    stroke:#F7F4EC;
+    stroke-width:58;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  @keyframes ld-fill{
+    0%{       fill-opacity:0; }
+    29.1667%{ fill-opacity:0; }
+    30.3125%{ fill-opacity:1; }
+    36.6667%{ fill-opacity:1; }
+    45%{ fill-opacity:0; }
+    100%{     fill-opacity:0; }
+  }
+  @keyframes ld-dash-0{
+    0%{ stroke-dashoffset:6395.07; }
+    20.8333%{ stroke-dashoffset:6395.07; }
+    22.9394%{ stroke-dashoffset:0; }
+    36.6667%{ stroke-dashoffset:0; }
+    38.7727%{ stroke-dashoffset:-6395.07; }
+    100%{ stroke-dashoffset:-6395.07; }
+  }
+  .ld-l0{
+    stroke-dasharray:6395.07;
+    stroke-dashoffset:6395.07;
+    animation:ld-dash-0 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-1{
+    0%{ stroke-dashoffset:1760.22; }
+    22.9394%{ stroke-dashoffset:1760.22; }
+    23.519%{ stroke-dashoffset:0; }
+    38.7727%{ stroke-dashoffset:0; }
+    39.3524%{ stroke-dashoffset:-1760.22; }
+    100%{ stroke-dashoffset:-1760.22; }
+  }
+  .ld-l1{
+    stroke-dasharray:1760.22;
+    stroke-dashoffset:1760.22;
+    animation:ld-dash-1 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-2{
+    0%{ stroke-dashoffset:3314.2; }
+    23.519%{ stroke-dashoffset:3314.2; }
+    24.6104%{ stroke-dashoffset:0; }
+    39.3524%{ stroke-dashoffset:0; }
+    40.4438%{ stroke-dashoffset:-3314.2; }
+    100%{ stroke-dashoffset:-3314.2; }
+  }
+  .ld-l2{
+    stroke-dasharray:3314.2;
+    stroke-dashoffset:3314.2;
+    animation:ld-dash-2 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-3{
+    0%{ stroke-dashoffset:1760.22; }
+    24.6104%{ stroke-dashoffset:1760.22; }
+    25.1901%{ stroke-dashoffset:0; }
+    40.4438%{ stroke-dashoffset:0; }
+    41.0235%{ stroke-dashoffset:-1760.22; }
+    100%{ stroke-dashoffset:-1760.22; }
+  }
+  .ld-l3{
+    stroke-dasharray:1760.22;
+    stroke-dashoffset:1760.22;
+    animation:ld-dash-3 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-4{
+    0%{ stroke-dashoffset:4148.02; }
+    25.1901%{ stroke-dashoffset:4148.02; }
+    26.5561%{ stroke-dashoffset:0; }
+    41.0235%{ stroke-dashoffset:0; }
+    42.3895%{ stroke-dashoffset:-4148.02; }
+    100%{ stroke-dashoffset:-4148.02; }
+  }
+  .ld-l4{
+    stroke-dasharray:4148.02;
+    stroke-dashoffset:4148.02;
+    animation:ld-dash-4 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-5{
+    0%{ stroke-dashoffset:3155.31; }
+    26.5561%{ stroke-dashoffset:3155.31; }
+    27.5952%{ stroke-dashoffset:0; }
+    42.3895%{ stroke-dashoffset:0; }
+    43.4286%{ stroke-dashoffset:-3155.31; }
+    100%{ stroke-dashoffset:-3155.31; }
+  }
+  .ld-l5{
+    stroke-dasharray:3155.31;
+    stroke-dashoffset:3155.31;
+    animation:ld-dash-5 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-6{
+    0%{ stroke-dashoffset:2771.92; }
+    27.5952%{ stroke-dashoffset:2771.92; }
+    28.5081%{ stroke-dashoffset:0; }
+    43.4286%{ stroke-dashoffset:0; }
+    44.3414%{ stroke-dashoffset:-2771.92; }
+    100%{ stroke-dashoffset:-2771.92; }
+  }
+  .ld-l6{
+    stroke-dasharray:2771.92;
+    stroke-dashoffset:2771.92;
+    animation:ld-dash-6 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  @keyframes ld-dash-7{
+    0%{ stroke-dashoffset:1999.82; }
+    28.5081%{ stroke-dashoffset:1999.82; }
+    29.1667%{ stroke-dashoffset:0; }
+    44.3414%{ stroke-dashoffset:0; }
+    45%{ stroke-dashoffset:-1999.82; }
+    100%{ stroke-dashoffset:-1999.82; }
+  }
+  .ld-l7{
+    stroke-dasharray:1999.82;
+    stroke-dashoffset:1999.82;
+    animation:ld-dash-7 48s linear infinite, ld-fill 48s linear infinite;
+  }
+  .ld-o-wrap{
+    position:absolute;
+    left:58.938%; top:26.547%;
+    width:16.774%; height:69.355%;
+    opacity:0;
+    transform:scale(.4);
+    animation:ld-o-pop 48s linear infinite;
+  }
+  @keyframes ld-o-pop{
+    0%{       opacity:0; transform:scale(.4); }
+    26.5561%{ opacity:0; transform:scale(.4); }
+    27.2228%{   opacity:1; transform:scale(1);  }
+    42.3895%{ opacity:1; transform:scale(1);  }
+    43.0561%{   opacity:0; transform:scale(.4); }
+    100%{     opacity:0; transform:scale(.4); }
+  }
+  .ld-o-circle{
+    position:absolute; inset:0;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #FFEBC2, #F5A623 55%, #E8622C 100%);
+    box-shadow:0 0 14px 4px rgba(245,166,35,0.45);
+  }
+  .ld-o-rays{
+    position:absolute; inset:-14%;
+    border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, rgba(245,166,35,0.7) 0deg 3deg, transparent 3deg 26deg);
+    mix-blend-mode:screen;
+    opacity:0;
+    transform:scale(.5);
+    animation:ld-rays-pop 48s linear infinite;
+  }
+  @keyframes ld-rays-pop{
+    0%{       opacity:0; transform:scale(.5); }
+    29.1667%{ opacity:0; transform:scale(.5); }
+    29.875%{   opacity:1; transform:scale(1);  }
+    42.3895%{ opacity:1; transform:scale(1);  }
+    43.0561%{   opacity:0; transform:scale(.5); }
+    100%{     opacity:0; transform:scale(.5); }
+  }
+
+
+  /* ---------- VIGNETTE ---------- */
+  .vignette{
+    position:absolute; inset:0; z-index:3;
+    pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(0,0,0,0.38) 100%);
+  }
+
+  .label{
+    position:absolute; bottom:26px; left:50%; transform:translateX(-50%);
+    z-index:5;
+    color:rgba(250,246,237,0.6);
+    font-size:13px; letter-spacing:0.04em;
+    text-align:center;
+    text-shadow:0 1px 4px rgba(0,0,0,0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .sky-day{ animation:none; opacity:1; }
+    .sun, .pulse-ring, .moon, .sun-rays, .stars, .star-spark, .shooting-star, .cloud, .ember{ animation:none; }
+    .sun{ offset-distance:55%; opacity:1; }
+    .pulse-ring{ display:none; }
+    .moon{ display:none; }
+    .shooting-star{ display:none; }
+    .ember{ display:none; }
+    .house-window::after{ animation:none; opacity:.8; }
+    .logo-draw{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-demo">
+  <div class="sky-night"></div>
+  <div class="stars"></div>
+  <div class="star-spark" style="top:20%; left:22%; animation-delay:.3s;"></div>
+  <div class="star-spark" style="top:10%; left:60%; animation-delay:1.1s;"></div>
+  <div class="star-spark" style="top:35%; left:82%; animation-delay:2s;"></div>
+  <div class="star-spark" style="top:6%; left:40%; animation-delay:1.6s;"></div>
+  <div class="star-spark" style="top:44%; left:12%; animation-delay:.8s;"></div>
+  <div class="shooting-star"></div>
+  <div class="sky-day"></div>
+
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="cloud cloud-3"></div>
+
+  <div class="sun">
+    <div class="sun-rays"></div>
+    <div class="sun-core"></div>
+  </div>
+
+  <div class="pulse-ring ring-1"></div>
+  <div class="pulse-ring ring-2"></div>
+  <div class="pulse-ring ring-3"></div>
+  <div class="pulse-ring ring-4"></div>
+  <div class="pulse-ring ring-5"></div>
+  <div class="pulse-ring ring-6"></div>
+
+  <div class="moon"></div>
+
+  <div class="ember" style="left:14%; animation-delay:-1s;"></div>
+  <div class="ember" style="left:27%; animation-delay:-3.5s;"></div>
+  <div class="ember" style="left:40%; animation-delay:-.5s;"></div>
+  <div class="ember" style="left:58%; animation-delay:-5s;"></div>
+  <div class="ember" style="left:73%; animation-delay:-2.2s;"></div>
+  <div class="ember" style="left:86%; animation-delay:-4.4s;"></div>
+
+  <div class="horizon"></div>
+  <div class="house">
+    <div class="house-panel"></div>
+    <div class="house-roof"></div>
+    <div class="house-body">
+      <div class="house-window"></div>
+    </div>
+  </div>
+
+  <div class="logo-draw">
+    <div class="ld-inner">
+      <svg class="ld-svg" viewBox="-45 -760 4052 980" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <path class="ld-letters ld-l0" d="M-5 87Q0 72 24.50 18.50Q49-35 90.50-124.50Q132-214 189-337Q246-460 316-614Q320-622 322.50-631Q325-640 325-647Q325-657 319-663Q313-669 296-669Q254-669 227.50-643.50Q201-618 188.50-581Q176-544 176-508Q176-499 177-487Q178-475 180-460Q156-460 140.50-474.50Q125-489 117-510.50Q109-532 109-551Q109-583 127.50-613Q146-643 176-667.50Q206-692 242.50-706Q279-720 315-720Q352-720 378-699.50Q404-679 418-625.50Q432-572 432-472Q432-407 427.50-340.50Q423-274 418-216Q413-158 413-117Q433-176 462.50-242.50Q492-309 526-374.50Q560-440 593-498Q626-556 652.50-599.50Q679-643 693-664Q707-686 718-697Q729-708 748-708Q762-708 792-697Q783-678 771-636.50Q759-595 745-540Q730-480 715-408.50Q700-337 688-264Q676-191 668.50-125.50Q661-60 661-10Q661 16 663.50 31Q666 46 670.50 57.50Q675 69 681 87Q638 87 615.50 74Q593 61 585.50 32.50Q578 4 578-43Q578-154 603.50-276.50Q629-399 663-529Q635-489 605-434Q575-379 546-318Q517-257 491-197.50Q465-138 445-87.50Q425-37 414-3Q405 0 401.50 1Q398 2 393 2Q358 2 348.50-40.50Q339-83 339-157Q339-196 340-240.50Q341-285 343-331.50Q345-378 346-424Q347-470 347-512Q347-527 346.50-542Q346-557 346-571Q270-394 217.50-268.50Q165-143 128-64.50Q91 14 60 50.50Q29 87-5 87"/>
+        <path class="ld-letters ld-l1" d="M862 30Q818 30 796 4Q774-22 774-59Q774-82 782-117Q790-152 804.50-190.50Q819-229 838-263Q857-297 879-318.50Q901-340 923-340Q935-340 944-333Q953-326 953-311Q953-298 937.50-272Q922-246 901.50-212Q881-178 865.50-141.50Q850-105 850-72Q850-40 861.50-29.50Q873-19 895-19Q929-19 969-53Q1009-87 1052-172L1067-156Q1032-68 978-19Q924 30 862 30M980-421Q961-421 945.50-430.50Q930-440 930-460Q930-484 956-501Q982-518 1010-518Q1028-518 1040.50-510Q1053-502 1053-481Q1053-460 1030-440.50Q1007-421 980-421"/>
+        <path class="ld-letters ld-l2" d="M1549 31Q1510 31 1491 8Q1472-15 1472-47Q1472-70 1479-93Q1486-116 1493-138.50Q1500-161 1500-179Q1500-196 1493.50-202.50Q1487-209 1477-209Q1454-209 1423.50-174Q1393-139 1348-72Q1332-48 1318-21.50Q1304 5 1293 23Q1284 23 1269.50 20Q1255 17 1244 11.50Q1233 6 1233-3Q1233-12 1243-38Q1253-64 1266-98.50Q1279-133 1289-166.50Q1299-200 1299-223Q1299-237 1294-245Q1289-253 1278-253Q1257-253 1227.50-228Q1198-203 1165.50-162.50Q1133-122 1104.50-72.50Q1076-23 1058 27Q1047 27 1031 22.50Q1015 18 1003 11.50Q991 5 991 0Q991-1 998-28.50Q1005-56 1015-97Q1025-138 1036-181Q1047-224 1055-256Q1058-267 1077-275.50Q1096-284 1110-284Q1124-284 1134-275Q1144-266 1144-251Q1144-241 1140-222Q1136-203 1130-179Q1151-207 1174.50-234.50Q1198-262 1223.50-284Q1249-306 1274.50-319Q1300-332 1325-332Q1362-332 1375-305.50Q1388-279 1388-248Q1388-235 1386-222.50Q1384-210 1380.50-197.50Q1377-185 1371-168Q1390-196 1412.50-219.50Q1435-243 1461-257Q1487-271 1516-271Q1555-271 1570-247.50Q1585-224 1585-196Q1585-170 1576.50-141.50Q1568-113 1559.50-87.50Q1551-62 1551-44Q1551-34 1556-25.50Q1561-17 1576-17Q1603-17 1628-42Q1653-67 1674.50-103.50Q1696-140 1711-173L1728-152Q1712-111 1686.50-68.50Q1661-26 1627 2.50Q1593 31 1549 31"/>
+        <path class="ld-letters ld-l3" d="M1766 30Q1722 30 1700 4Q1678-22 1678-59Q1678-82 1686-117Q1694-152 1708.50-190.50Q1723-229 1742-263Q1761-297 1783-318.50Q1805-340 1827-340Q1839-340 1848-333Q1857-326 1857-311Q1857-298 1841.50-272Q1826-246 1805.50-212Q1785-178 1769.50-141.50Q1754-105 1754-72Q1754-40 1765.50-29.50Q1777-19 1799-19Q1833-19 1873-53Q1913-87 1956-172L1971-156Q1936-68 1882-19Q1828 30 1766 30M1884-421Q1865-421 1849.50-430.50Q1834-440 1834-460Q1834-484 1860-501Q1886-518 1914-518Q1932-518 1944.50-510Q1957-502 1957-481Q1957-460 1934-440.50Q1911-421 1884-421"/>
+        <path class="ld-letters ld-l4" d="M2163 87Q2105 87 2052.50 67Q2000 47 1967 6Q1934-35 1934-96Q1934-150 1958-180.50Q1982-211 2018-223Q2054-235 2088-235Q2056-201 2039.50-165Q2023-129 2023-96Q2023-62 2040.50-32.50Q2058-3 2093 15.50Q2128 34 2180 34Q2225 34 2267.50 19Q2310 4 2337.50-26Q2365-56 2365-101Q2365-142 2341.50-171.50Q2318-201 2281-224.50Q2244-248 2203-269.50Q2162-291 2125-316Q2088-341 2064.50-374Q2041-407 2041-453Q2041-494 2061.50-540.50Q2082-587 2120-628Q2158-669 2212-694.50Q2266-720 2332-720Q2401-720 2429-691Q2457-662 2457-615Q2457-578 2444-536Q2431-494 2412.50-456Q2394-418 2377-391Q2355-396 2344-408.50Q2333-421 2333-442Q2333-463 2341.50-489Q2350-515 2361.50-543Q2373-571 2381.50-597.50Q2390-624 2390-644Q2390-662 2379.50-672Q2369-682 2337-682Q2289-682 2249-661Q2209-640 2179.50-608Q2150-576 2134-540.50Q2118-505 2118-476Q2118-440 2141-414.50Q2164-389 2200.50-368Q2237-347 2277.50-326Q2318-305 2354.50-279Q2391-253 2414-217Q2437-181 2437-129Q2437-77 2413.50-37Q2390 3 2350 30.50Q2310 58 2261.50 72.50Q2213 87 2163 87"/>
+        <path class="ld-letters ld-l5" d="M2955 30Q2908 30 2889.50-1.50Q2871-33 2871-76Q2871-125 2889-191Q2907-257 2936.50-329.50Q2966-402 3001.50-471.50Q3037-541 3073-597Q3109-653 3139.50-686.50Q3170-720 3189-720Q3202-720 3211-706.50Q3220-693 3225.50-674.50Q3231-656 3231-640Q3231-613 3217.50-569.50Q3204-526 3179.50-474Q3155-422 3121.50-367.50Q3088-313 3047.50-264Q3007-215 2961-179Q2957-154 2953.50-129.50Q2950-105 2950-85Q2950-49 2962-32.50Q2974-16 2993-16Q3018-16 3044.50-39.50Q3071-63 3095.50-99.50Q3120-136 3138-175L3162-162Q3119-73 3066-21.50Q3013 30 2955 30M2979-241Q3013-278 3043.50-321.50Q3074-365 3099.50-410Q3125-455 3144-497Q3163-539 3173.50-572.50Q3184-606 3185-626Q3185-627 3185-627.50Q3185-628 3185-629Q3177-629 3159.50-606.50Q3142-584 3118-545Q3094-506 3068.50-456Q3043-406 3019.50-350.50Q2996-295 2979-241"/>
+        <path class="ld-letters ld-l6" d="M3170 47Q3137 47 3112.50 25Q3088 3 3088-41Q3088-76 3104-117Q3120-158 3148-198Q3176-238 3212-270.50Q3248-303 3289-323Q3330-343 3371-343Q3414-343 3444-321Q3474-299 3474-263Q3474-236 3455-224Q3436-212 3410-217Q3412-226 3413.50-235Q3415-244 3415-254Q3415-274 3407-290Q3399-306 3373-306Q3345-306 3316-287Q3287-268 3260.50-237.50Q3234-207 3213-170.50Q3192-134 3180-99Q3168-64 3168-36Q3168-4 3191-4Q3214-4 3242-26.50Q3270-49 3298.50-83Q3327-117 3353-152.50Q3379-188 3398-213Q3401-218 3406-218Q3410-217 3421.50-213.50Q3433-210 3443-203Q3453-196 3453-185Q3453-175 3444.50-159.50Q3436-144 3424.50-125.50Q3413-107 3404.50-88.50Q3396-70 3396-53Q3396-40 3403-28.50Q3410-17 3426-17Q3450-17 3493.50-52.50Q3537-88 3582-173L3601-154Q3577-100 3543.50-58.50Q3510-17 3473 6.50Q3436 30 3398 30Q3357 30 3337 4Q3317-22 3315-52Q3315-54 3315-55Q3315-56 3315-57Q3275-9 3241.50 19Q3208 47 3170 47"/>
+        <path class="ld-letters ld-l7" d="M3743 26Q3706 26 3683 6.50Q3660-13 3660-46Q3660-74 3674-106Q3688-138 3702.50-169Q3717-200 3717-224Q3717-247 3702-262.50Q3687-278 3667-288Q3645-233 3617.50-181.50Q3590-130 3573-101L3558-130Q3572-156 3595-204Q3618-252 3639-311Q3629-321 3629-338Q3629-364 3645-387Q3661-410 3676-410Q3688-410 3693.50-396.50Q3699-383 3699-378Q3699-373 3694.50-360Q3690-347 3688-341Q3689-330 3705.50-319.50Q3722-309 3743-295Q3764-281 3780-260Q3796-239 3796-207Q3796-178 3783-148Q3770-118 3757-92Q3744-66 3744-47Q3744-33 3751.50-28.50Q3759-24 3769-24Q3793-24 3819-38.50Q3845-53 3870-76Q3895-99 3914-124.50Q3933-150 3943-171L3967-153Q3948-110 3912-68.50Q3876-27 3832-0.50Q3788 26 3743 26"/>
+      </svg>
+      <div class="ld-o-wrap">
+        <div class="ld-o-circle"></div>
+        <div class="ld-o-rays"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="vignette"></div>
+  <div class="label">24s day/night loop — signature "MimiSolar" pen-traces in at 10s from real Dancing Script Bold outlines (4s, natural arc-length speed), settles to solid ink, the "o" is an oversized gold sun dot with a ray-burst pop, holds, then untraces itself M→r in reverse and redraws every 2 loops (48s)</div>
+</div>
+
+</body>
+</html>
